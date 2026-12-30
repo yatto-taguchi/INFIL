@@ -161,14 +161,15 @@ class LittStoreApp {
     this.currentDetailProduct = null;
     this.detailQuantity = 1;
     this.activeAngleIndex = 0;
-    this.activePaymentMethod = 'card';
 
     this.init();
   }
 
   async init() {
     await this.loadProducts();
+    this.syncCartWithProducts();
     this.setupEventListeners();
+    this.updateStoreStatusUI();
     this.renderProducts();
     this.updateCartUI();
     this.updateAuthUI();
@@ -199,39 +200,48 @@ class LittStoreApp {
       this.products = FALLBACK_PRODUCTS;
     }
 
-    // Check custom stock overrides from local storage (e.g. after simulation order)
-    const localStock = localStorage.getItem('litt_custom_stock');
-    if (localStock) {
-      try {
-        const stockMap = JSON.parse(localStock);
-        this.products.forEach(p => {
-          if (p.status !== 'preparing') {
-            if (stockMap[p.id] !== undefined && stockMap[p.id] > 0) {
-              p.stock = stockMap[p.id];
-            } else if (p.status === 'in_stock' && p.stock <= 0) {
-              p.stock = 10;
-            }
-          }
-        });
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    // Ensure all in_stock products have available stock, and preparing products have stock 0
+    // Ensure preparing products always expose stock 0; otherwise trust js/products.json as single source of truth
     this.products.forEach(p => {
-      if (p.status === 'preparing') {
+      if (p.status === 'preparing' || p.isPreparing) {
         p.stock = 0;
-      } else if (p.status === 'in_stock' && (!p.stock || p.stock <= 0)) {
-        p.stock = 10;
+      } else if (!Number.isInteger(p.stock) || p.stock < 0) {
+        p.stock = 0;
       }
     });
   }
 
-  saveStockOverride() {
-    const stockMap = {};
-    this.products.forEach(p => stockMap[p.id] = p.stock);
-    localStorage.setItem('litt_custom_stock', JSON.stringify(stockMap));
+  syncCartWithProducts() {
+    const sanitized = [];
+    for (const item of this.cart) {
+      const product = this.products.find(p => p.id === item.productId);
+      const isAvailable = product && product.status === 'in_stock' && !product.isPreparing && product.stock > 0;
+      if (!isAvailable) continue;
+      const qty = Math.min(Math.max(1, parseInt(item.quantity, 10) || 1), product.stock);
+      sanitized.push({
+        productId: product.id,
+        quantity: qty
+      });
+    }
+    this.cart = sanitized;
+    try {
+      localStorage.setItem('litt_cart', JSON.stringify(this.cart));
+    } catch (err) {
+      console.warn('Failed to sync cart storage:', err);
+    }
+  }
+
+  updateStoreStatusUI() {
+    const hasAvailableProduct = this.products.some(
+      p => p.status === 'in_stock' && !p.isPreparing && p.stock > 0
+    );
+    const waitlistBanner = document.getElementById('waitlistNoticeBanner');
+    const heroWaitlistBtn = document.getElementById('heroWaitlistBtn');
+    if (waitlistBanner) {
+      waitlistBanner.style.display = hasAvailableProduct ? 'none' : 'flex';
+    }
+    if (heroWaitlistBtn) {
+      heroWaitlistBtn.style.display = hasAvailableProduct ? 'none' : 'inline-flex';
+    }
   }
 
   loadCart() {
@@ -383,55 +393,12 @@ class LittStoreApp {
       });
     }
 
-    // Checkout Flow Modal Controls
+    // Stripe Checkout Button
     const btnStartCheckout = document.getElementById('btnStartCheckout');
-    const checkoutModal = document.getElementById('checkoutModal');
-    const btnCloseCheckout = document.getElementById('btnCloseCheckout');
-
     if (btnStartCheckout) {
       btnStartCheckout.addEventListener('click', () => {
         if (this.cart.length === 0) return;
         this.startStripeCheckout();
-      });
-    }
-    if (btnCloseCheckout) {
-      btnCloseCheckout.addEventListener('click', () => this.closeCheckoutModal());
-    }
-    if (checkoutModal) {
-      checkoutModal.addEventListener('click', (e) => {
-        if (e.target === checkoutModal) this.closeCheckoutModal();
-      });
-    }
-
-    // Payment Method Tabs in Checkout
-    const payTabs = document.querySelectorAll('.payment-tab-btn');
-    payTabs.forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        payTabs.forEach(t => t.classList.remove('active'));
-        e.currentTarget.classList.add('active');
-        this.activePaymentMethod = e.currentTarget.dataset.method;
-        this.togglePaymentFields();
-      });
-    });
-
-    // Checkout Form Submission
-    const checkoutForm = document.getElementById('checkoutForm');
-    if (checkoutForm) {
-      checkoutForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.processCheckout(new FormData(checkoutForm));
-      });
-    }
-
-    // Success Modal Close
-    const btnCloseSuccess = document.getElementById('btnCloseSuccess');
-    const successModal = document.getElementById('orderSuccessModal');
-    if (btnCloseSuccess) {
-      btnCloseSuccess.addEventListener('click', () => this.closeSuccessModal());
-    }
-    if (successModal) {
-      successModal.addEventListener('click', (e) => {
-        if (e.target === successModal) this.closeSuccessModal();
       });
     }
 
@@ -503,8 +470,6 @@ class LittStoreApp {
       if (e.key === 'Escape') {
         this.closeDetailModal();
         this.closeCart();
-        this.closeCheckoutModal();
-        this.closeSuccessModal();
         this.closeAuthModal();
         this.closeWaitlistModal();
       }
@@ -896,7 +861,7 @@ class LittStoreApp {
 
   addToCart(productId, quantity = 1) {
     const product = this.products.find(p => p.id === productId);
-    if (!product || product.status === 'preparing' || product.isPreparing || product.stock <= 0) return;
+    if (!product || product.status !== 'in_stock' || product.isPreparing || product.stock <= 0) return;
 
     const existingIndex = this.cart.findIndex(item => item.productId === productId);
     if (existingIndex > -1) {
@@ -906,11 +871,11 @@ class LittStoreApp {
     } else {
       this.cart.push({
         productId: productId,
-        quantity: Math.min(quantity, product.stock),
-        price: product.price
+        quantity: Math.min(quantity, product.stock)
       });
     }
 
+    this.clearCartCheckoutError();
     this.saveCart();
   }
 
@@ -919,6 +884,7 @@ class LittStoreApp {
     const product = this.products.find(p => p.id === productId);
     if (!item || !product) return;
 
+    this.clearCartCheckoutError();
     const newQty = item.quantity + delta;
     if (newQty <= 0) {
       this.removeFromCart(productId);
@@ -931,6 +897,7 @@ class LittStoreApp {
   }
 
   removeFromCart(productId) {
+    this.clearCartCheckoutError();
     this.cart = this.cart.filter(item => item.productId !== productId);
     this.saveCart();
   }
@@ -939,6 +906,7 @@ class LittStoreApp {
     const drawer = document.getElementById('cartDrawerBackdrop');
     drawer.classList.add('open');
     document.body.style.overflow = 'hidden';
+    this.clearCartCheckoutError();
     this.updateCartUI();
   }
 
@@ -1026,9 +994,29 @@ class LittStoreApp {
     if (totalEl) totalEl.textContent = `¥${grandTotal.toLocaleString()}`;
   }
 
-  // 6. Checkout Flow (Stripe Real API & Simulator Fallback)
+  // 6. Checkout Flow (Stripe Real API Only - No Simulator Fallback)
+  showCartCheckoutError(message) {
+    const errorBox = document.getElementById('cartCheckoutError');
+    if (errorBox) {
+      errorBox.textContent = message;
+      errorBox.style.display = 'block';
+    } else {
+      alert(message);
+    }
+  }
+
+  clearCartCheckoutError() {
+    const errorBox = document.getElementById('cartCheckoutError');
+    if (errorBox) {
+      errorBox.textContent = '';
+      errorBox.style.display = 'none';
+    }
+  }
+
   async startStripeCheckout() {
     if (this.cart.length === 0) return;
+
+    this.clearCartCheckoutError();
 
     const btn = document.getElementById('btnStartCheckout');
     const originalContent = btn ? btn.innerHTML : '';
@@ -1041,190 +1029,50 @@ class LittStoreApp {
     }
 
     try {
-      // Build cart items array with product details
-      const items = this.cart.map(c => {
-        const prod = this.products.find(p => p.id === c.productId);
-        return {
-          id: c.productId,
-          name: prod ? prod.name : 'INFILL 3Dプリント製品',
-          subtitle: prod ? prod.subtitle : '',
-          categoryName: prod ? prod.categoryName : '',
-          price: prod ? prod.price : 3600,
-          quantity: c.quantity
-        };
-      });
+      // Send only product IDs and quantities; prices, names, stock, and shipping are resolved server-side
+      const items = this.cart.map(c => ({
+        id: c.productId,
+        quantity: c.quantity
+      }));
 
       const res = await fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: items,
+          items,
           customerEmail: this.currentUser ? this.currentUser.email : undefined
         })
       });
 
-      const data = await res.json();
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
 
-      if (res.ok && data.url) {
-        // Redirect seamlessly to Stripe Checkout official page
+      if (res.ok && data && typeof data.url === 'string' && data.url) {
         window.location.href = data.url;
         return;
       }
 
-      console.warn('Stripe checkout notice:', data);
-      // If Stripe secret key is not configured on Vercel yet, fall back gracefully to simulation modal
-      this.closeCart();
-      this.openCheckoutModal(data.message);
+      console.error('Stripe checkout session creation failed:', res.status, data);
+      const errorMessage =
+        (data && (data.message || data.error)) ||
+        '現在決済手続きを開始できませんでした。時間をおいて再度お試しください。';
+      this.showCartCheckoutError(errorMessage);
 
     } catch (err) {
-      console.warn('Stripe checkout endpoint offline or error, opening modal:', err);
-      this.closeCart();
-      this.openCheckoutModal();
+      console.error('Stripe checkout request error:', err);
+      this.showCartCheckoutError(
+        '決済サーバーへの接続に失敗しました。通信環境をご確認のうえ、時間をおいて再度お試しください。'
+      );
     } finally {
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = originalContent;
       }
     }
-  }
-
-  openCheckoutModal(noticeMessage) {
-    const modal = document.getElementById('checkoutModal');
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-
-    // Auto-fill user if logged in
-    if (this.currentUser) {
-      const emailField = document.getElementById('checkoutEmail');
-      const nameField = document.getElementById('checkoutName');
-      const addressField = document.getElementById('checkoutAddress');
-      if (emailField && this.currentUser.email) emailField.value = this.currentUser.email;
-      if (nameField && this.currentUser.name) nameField.value = this.currentUser.name;
-      if (addressField && this.currentUser.address) addressField.value = this.currentUser.address;
-    }
-
-    // Populate summary in checkout
-    this.renderCheckoutSummary(noticeMessage);
-    this.togglePaymentFields();
-  }
-
-  closeCheckoutModal() {
-    const modal = document.getElementById('checkoutModal');
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  togglePaymentFields() {
-    const cardSection = document.getElementById('cardPaymentSection');
-    const paypaySection = document.getElementById('paypayPaymentSection');
-
-    if (this.activePaymentMethod === 'card') {
-      cardSection.style.display = 'block';
-      paypaySection.style.display = 'none';
-    } else {
-      cardSection.style.display = 'none';
-      paypaySection.style.display = 'block';
-    }
-  }
-
-  renderCheckoutSummary(noticeMessage) {
-    const container = document.getElementById('checkoutSummaryBox');
-    if (!container) return;
-
-    let subtotal = 0;
-    const listHtml = this.cart.map(item => {
-      const product = this.products.find(p => p.id === item.productId);
-      if (!product) return '';
-      const total = product.price * item.quantity;
-      subtotal += total;
-      return `<div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:0.86rem;">
-        <span>${product.name} × ${item.quantity}</span>
-        <span style="font-weight:600;">¥${total.toLocaleString()}</span>
-      </div>`;
-    }).join('');
-
-    const shipping = subtotal >= 10000 ? 0 : 500;
-    const grandTotal = subtotal + shipping;
-
-    const noticeHtml = noticeMessage ? `
-      <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:0.78rem; line-height:1.5;">
-        <strong>【テスト・シミュレーションモード】</strong><br />
-        ${noticeMessage}
-      </div>
-    ` : '';
-
-    container.innerHTML = `
-      ${noticeHtml}
-      <div style="font-weight:700; margin-bottom:10px; font-size:0.9rem;">ご注文明細</div>
-      ${listHtml}
-      <div style="border-top:1px solid var(--border-medium); margin-top:8px; padding-top:8px; display:flex; justify-content:space-between; font-size:0.86rem; color:var(--text-secondary);">
-        <span>送料</span>
-        <span>${shipping === 0 ? '無料' : '¥' + shipping.toLocaleString()}</span>
-      </div>
-      <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; margin-top:8px;">
-        <span>合計お支払い金額</span>
-        <span style="color:var(--text-primary);">¥${grandTotal.toLocaleString()}</span>
-      </div>
-    `;
-  }
-
-  processCheckout(formData) {
-    const email = formData.get('email') || 'customer@example.com';
-    const name = formData.get('name') || 'お客様';
-    const address = formData.get('address') || '指定住所';
-
-    // Generate Order ID
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const orderId = `INF-20260918-${randomSuffix}`;
-
-    // Deduct stock
-    this.cart.forEach(item => {
-      const p = this.products.find(prod => prod.id === item.productId);
-      if (p) {
-        p.stock = Math.max(0, p.stock - item.quantity);
-      }
-    });
-    this.saveStockOverride();
-
-    // Record order in user history
-    const orderRecord = {
-      orderId: orderId,
-      date: new Date().toLocaleDateString('ja-JP'),
-      paymentMethod: this.activePaymentMethod === 'card' ? 'クレジットカード' : 'PayPay',
-      items: [...this.cart],
-      email: email,
-      name: name,
-      address: address
-    };
-
-    const history = JSON.parse(localStorage.getItem('litt_order_history') || '[]');
-    history.unshift(orderRecord);
-    localStorage.setItem('litt_order_history', JSON.stringify(history));
-
-    // Clear Cart
-    this.cart = [];
-    this.saveCart();
-    this.renderProducts();
-
-    // Close checkout and show success modal
-    this.closeCheckoutModal();
-    this.showSuccessModal(orderRecord);
-  }
-
-  showSuccessModal(order) {
-    const modal = document.getElementById('orderSuccessModal');
-    document.getElementById('successOrderId').textContent = order.orderId;
-    document.getElementById('successCustomerEmail').textContent = order.email;
-    document.getElementById('successPaymentMethod').textContent = order.paymentMethod;
-
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-
-  closeSuccessModal() {
-    const modal = document.getElementById('orderSuccessModal');
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
   }
 
   // 7. Auth and Profile

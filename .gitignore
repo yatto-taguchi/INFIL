@@ -1,3 +1,11 @@
+# Dependencies
+node_modules/
+
+# Environment & Vercel
+.env
+.env.*
+.vercel/
+
 # OS generated files
 .DS_Store
 Thumbs.db

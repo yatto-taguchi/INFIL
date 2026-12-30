@@ -1996,6 +1996,18 @@ button {
   color: #374151;
 }
 
+.cart-checkout-error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  color: #b91c1c;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
 .stripe-secured-notice {
   display: flex;
   align-items: center;

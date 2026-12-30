@@ -82,3 +82,18 @@
 - **対応ブランド**: VISA, Mastercard, JCB, American Express, Diners Club, Discover
 - **デジタルウォレット**: Apple Pay（iOS/Safari）、Google Pay（Android/Chrome）
 - **セキュリティ基準**: PCI DSS レベル1（最高位セキュリティ）に完全準拠
+- **価格・送料のサーバー検証**: `api/create-checkout-session.js` は `js/products.json` のみを正として価格・在庫・販売ステータスを検証し、小計 ¥10,000 未満は送料 ¥500、¥10,000 以上は送料無料の `shipping_options` を自動付与します。
+
+---
+
+## 販売開始時の切替手順
+
+現在、`js/products.json` の全商品は `status: "preparing"`, `stock: 0`（発売準備中・購入不可）に設定されています。販売を開始する際は以下の手順で切り替えます：
+
+1. `js/products.json` の販売対象商品について、`"status": "in_stock"` および `"stock": <実在庫数>`（例: `10`）に更新します。
+2. 変更をコミットし、`main` ブランチへプッシュします（Vercel が自動デプロイします）。
+3. フロントエンドの商品カード（「カゴへ追加」表示・準備中バナー自動非表示）と、サーバー側決済APIの購入許可が同時に有効化されます。
+
+> **コンビニ決済・PayPay 導入時の運用注意:**
+> - `payment_method_types` を未指定としているため、Stripe ダッシュボードで承認・有効化された決済手段は Checkout 画面へ自動的に表示されます。
+> - **コンビニ決済は非同期決済**のため、お客様が支払い番号を発行した時点（`checkout.session.completed` / `payment_status: unpaid`）では未入金です。発送は Stripe ダッシュボード上で「支払い済み（Succeeded）」を確認するか、今後 `checkout.session.async_payment_succeeded` Webhook を導入して入金確定を確認してから行ってください。
