@@ -2425,6 +2425,15 @@ button {
     padding: 0 2px;
   }
   .hero-lead br:not(.sp-only) { display: none; }
+  .niche-main {
+    font-size: 1.3em;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .niche-sub {
+    font-size: 0.85em;
+    color: var(--text-muted);
+  }
   .hero-floating-badge { display: none; }
   .hero-image-card img {
     aspect-ratio: 4 / 3;
