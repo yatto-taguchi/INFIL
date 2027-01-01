@@ -629,7 +629,7 @@ class LittStoreApp {
     const currentImgData = p.images[this.activeAngleIndex] || p.images[0];
     mainImg.src = currentImgData.url;
     mainImg.alt = currentImgData.label;
-    angleTag.textContent = currentImgData.angle + ' - ' + currentImgData.label;
+    angleTag.textContent = currentImgData.label;
 
     thumbsContainer.innerHTML = p.images.map((img, idx) => `
       <button 
