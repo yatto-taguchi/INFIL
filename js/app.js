@@ -388,7 +388,6 @@ class LittStoreApp {
           }
           this.addToCart(this.currentDetailProduct.id, this.detailQuantity);
           this.closeDetailModal();
-          this.openCart();
         }
       });
     }
@@ -857,7 +856,6 @@ class LittStoreApp {
   handleCardAddToCart(e, productId) {
     e.stopPropagation();
     this.addToCart(productId, 1);
-    this.openCart();
   }
 
   addToCart(productId, quantity = 1) {
@@ -878,6 +876,27 @@ class LittStoreApp {
 
     this.clearCartCheckoutError();
     this.saveCart();
+    this.showCartToast(product.name);
+  }
+
+  showCartToast(productName) {
+    let toast = document.getElementById('cartToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'cartToast';
+      toast.className = 'cart-toast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = '✓ ' + productName + 'をカゴに追加しました';
+    toast.classList.add('show');
+    const badge = document.getElementById('cartBadgeCount');
+    if (badge) {
+      badge.classList.remove('bump');
+      void badge.offsetWidth;
+      badge.classList.add('bump');
+    }
+    clearTimeout(this._cartToastTimer);
+    this._cartToastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
   }
 
   changeCartQty(productId, delta) {
