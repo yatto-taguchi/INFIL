@@ -242,20 +242,23 @@ test('Problem 2: shipping fee calculation and Stripe shipping_options reflection
   assert.equal(combined.sessionParams.shipping_options[0].shipping_rate_data.fixed_amount.amount, 0);
 });
 
-test('Coupon support: enables allow_promotion_codes on Stripe Checkout Session', async () => {
+test('Coupon support: cart coupon code is resolved to a Stripe discount', async () => {
   const products = makeInStockProducts();
   const { sessionParams } = buildCheckoutSessionParams({
     body: { items: [{ id: 'ld-005', quantity: 1 }] },
     products,
     origin: 'https://infil-design.vercel.app'
   });
-  assert.equal(sessionParams.allow_promotion_codes, true);
+  assert.equal(sessionParams.allow_promotion_codes, undefined);
 
   let capturedParams = null;
   const mockHandler = createCheckoutHandler({
     getStripeSecretKey: () => 'sk_test_mock_key',
     loadProductsFn: makeInStockProducts,
     createStripeClient: () => ({
+      promotionCodes: {
+        async list() { return { data: [{ id: 'promo_test_1' }] }; }
+      },
       checkout: {
         sessions: {
           async create(params) {
@@ -273,13 +276,13 @@ test('Coupon support: enables allow_promotion_codes on Stripe Checkout Session',
   const req = {
     method: 'POST',
     headers: { host: 'infil-design.vercel.app' },
-    body: { items: [{ id: 'ld-005', quantity: 1 }] }
+    body: { items: [{ id: 'ld-005', quantity: 1 }], promotionCode: 'REVIEW500' }
   };
   const res = createMockRes();
   await mockHandler(req, res);
 
   assert.equal(res.statusCode, 200);
-  assert.equal(capturedParams.allow_promotion_codes, true);
+  assert.deepEqual(capturedParams.discounts, [{ promotion_code: 'promo_test_1' }]);
 });
 
 test('Handler integration: creates Stripe session with server prices & shipping and blocks spoofed Origin', async () => {

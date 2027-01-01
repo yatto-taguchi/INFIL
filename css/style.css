@@ -2476,3 +2476,9 @@ button {
 /* Payment badges one row (2027-01-02) */
 .cart-payment-methods{flex-wrap:nowrap;gap:5px;padding:8px 6px}
 .cart-payment-badge{padding:2px 5px;font-size:0.64rem;white-space:nowrap}
+
+/* Cart coupon field (2027-01-02) */
+.cart-coupon{margin-bottom:12px}
+.cart-coupon label{display:block;font-size:0.78rem;font-weight:600;color:#374151;margin-bottom:6px}
+.cart-coupon input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:0.9rem}
+.cart-coupon input:focus{outline:2px solid #14181f;outline-offset:1px;border-color:transparent}

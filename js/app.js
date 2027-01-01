@@ -1060,7 +1060,8 @@ class LittStoreApp {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items,
-          customerEmail: this.currentUser ? this.currentUser.email : undefined
+          customerEmail: this.currentUser ? this.currentUser.email : undefined,
+          promotionCode: (document.getElementById('cartCouponCode')?.value || '').trim() || undefined
         })
       });
 
