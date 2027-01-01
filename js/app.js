@@ -526,6 +526,7 @@ class LittStoreApp {
           <div class="product-image-wrap" onclick="window.storeApp.openDetailModal('${product.id}')">
             <div class="product-badge-corner">${badgeHtml}</div>
             <img src="${mainImg}" alt="${product.name}" loading="lazy" />
+            ${(product.images?.length > 1) ? `<div class="card-more-photos" aria-hidden="true">${product.images.slice(1, 4).map(im => `<img src="${im.url}" alt="" loading="lazy" />`).join('')}</div>` : ''}
             <div class="quick-view-overlay">
               <span class="btn-quick-view">詳細・アングルを見る</span>
             </div>
