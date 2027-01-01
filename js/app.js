@@ -578,7 +578,7 @@ class LittStoreApp {
     // Fill content
     document.getElementById('detailCategory').textContent = product.categoryName;
     document.getElementById('detailTitle').textContent = product.name;
-    document.getElementById('detailSubtitle').textContent = product.subtitle;
+    document.getElementById('detailSubtitle').innerHTML = product.subtitle;
     document.getElementById('detailPrice').textContent = product.price.toLocaleString();
     document.getElementById('detailDesc').textContent = product.description;
 
