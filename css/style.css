@@ -2395,12 +2395,27 @@ button {
     display: none;
   }
   .hero-title {
-    font-size: 2.1rem;
+    font-size: 1.85rem;
     line-height: 1.35;
     text-align: center;
   }
+  .hero-title .gradient-text {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px;
+  }
+  .hero-title .sp-only { display: none; }
+  .hero-title-line1 {
+    font-size: 1.45em;
+    white-space: nowrap;
+  }
   .hero-title-diff {
-    font-size: 1.18em;
+    font-size: 1.08em;
+  }
+  .hero-title-line2 {
+    font-size: 0.72em;
+    white-space: nowrap;
   }
   .hero-lead {
     font-size: 0.95rem;
