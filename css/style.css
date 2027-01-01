@@ -2436,6 +2436,7 @@ button {
     color: var(--text-secondary);
   }
   .hero-floating-badge { display: none; }
+  .hero-visual { display: none; }
   .philosophy-section { display: none; }
   .philosophy-visual-overlay { display: none; }
   .philosophy-visual-card > span { display: none; }
