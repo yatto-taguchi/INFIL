@@ -2445,3 +2445,24 @@ button {
     max-height: none;
   }
 }
+
+/* Product card: other-photo thumbnails (bottom-right) */
+.card-more-photos {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+.product-image-wrap .card-more-photos img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+}
+.product-card:hover .product-image-wrap .card-more-photos img {
+  transform: none;
+}
