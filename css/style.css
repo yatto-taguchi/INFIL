@@ -2425,13 +2425,14 @@ button {
     padding: 0 2px;
   }
   .hero-lead br:not(.sp-only) { display: none; }
-  .niche-main {
+  .niche-line {
     font-size: 1.3em;
     font-weight: 700;
     color: var(--text-primary);
   }
   .niche-sub {
-    font-size: 0.85em;
+    font-size: 0.62em;
+    font-weight: 400;
     color: var(--text-muted);
   }
   .hero-floating-badge { display: none; }
