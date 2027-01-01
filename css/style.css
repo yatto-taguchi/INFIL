@@ -2472,3 +2472,7 @@ button {
 .cart-toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes cartBadgeBump{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
 #cartBadgeCount.bump{animation:cartBadgeBump .35s ease}
+
+/* Payment badges one row (2027-01-02) */
+.cart-payment-methods{flex-wrap:nowrap;gap:5px;padding:8px 6px}
+.cart-payment-badge{padding:2px 5px;font-size:0.64rem;white-space:nowrap}
