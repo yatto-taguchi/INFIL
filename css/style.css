@@ -2435,6 +2435,8 @@ button {
     color: var(--text-muted);
   }
   .hero-floating-badge { display: none; }
+  .philosophy-visual-overlay { display: none; }
+  .philosophy-visual-card > span { display: none; }
   .hero-image-card img {
     aspect-ratio: 4 / 3;
     max-height: none;
