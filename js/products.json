@@ -27,17 +27,17 @@
     "images": [
       {
         "url": "assets/images/item-matrix-1.jpg?v=5",
-        "label": "正面・パースペクティブビュー",
+        "label": "正面ビュー",
         "angle": "Perspective"
       },
       {
         "url": "assets/images/item-matrix-2.jpg?v=12",
-        "label": "ロッド収納イメージ（ピンクのロング×15本）",
+        "label": "ロッド収納イメージ（ピンク×15本）",
         "angle": "With Rods"
       },
       {
         "url": "assets/images/item-matrix-3.jpg?v=3",
-        "label": "上面・幾何学マトリクス配置",
+        "label": "上面ビュー",
         "angle": "Top Matrix"
       }
     ],
@@ -75,17 +75,17 @@
     "images": [
       {
         "url": "assets/images/item-design-stand-1.jpg?v=1",
-        "label": "正面・パースペクティブビュー",
+        "label": "正面ビュー",
         "angle": "Perspective"
       },
       {
         "url": "assets/images/item-design-stand-2.jpg?v=2",
-        "label": "ロッド収納イメージ（オレンジのロング×15本）",
+        "label": "ロッド収納イメージ（オレンジ×15本）",
         "angle": "With Rods"
       },
       {
         "url": "assets/images/item-design-stand-3.jpg?v=1",
-        "label": "上面・15ホール整列マトリクス配置",
+        "label": "上面ビュー",
         "angle": "Top Grid"
       }
     ],
@@ -123,17 +123,17 @@
     "images": [
       {
         "url": "assets/images/item-short-stand-1.jpg?v=5",
-        "label": "正面・パースペクティブビュー",
+        "label": "正面ビュー",
         "angle": "Perspective"
       },
       {
         "url": "assets/images/item-short-stand-2.jpg?v=5",
-        "label": "ロッド収納イメージ（グリーン×5・バイオレット×5・ホワイト×5）",
+        "label": "ロッド収納イメージ（3色×各5本）",
         "angle": "With Rods"
       },
       {
         "url": "assets/images/item-short-stand-3.jpg?v=5",
-        "label": "上面・径別3列マトリクス配置",
+        "label": "上面ビュー",
         "angle": "Top Grid"
       }
     ],
