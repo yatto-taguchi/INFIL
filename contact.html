@@ -17,7 +17,7 @@
     <div class="container">
       <h2 class="contact-title">お問い合わせ</h2>
       <p class="contact-lead">商品やご注文についてのご質問はこちらからどうぞ。通常2営業日以内に返信いたします。</p>
-      <form id="contactForm" class="contact-form" action="https://formsubmit.co/taguchihayato.8810@gmail.com" method="POST">
+      <form id="contactForm" class="contact-form" id="contactFormEl">
         <label>お名前 <span class="req">必須</span>
           <input type="text" id="contactName" name="name" required autocomplete="name" />
         </label>
@@ -27,10 +27,7 @@
         <label>お問い合わせ内容 <span class="req">必須</span>
           <textarea id="contactMessage" name="message" rows="5" required></textarea>
         </label>
-        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
-        <input type="hidden" name="_subject" value="【INFILL】お問い合わせ" />
-        <input type="hidden" name="_template" value="table" />
-        <input type="hidden" name="_next" value="https://infil-design.vercel.app/contact.html?contact=sent" />
+        <input type="text" id="contactHoney" style="display:none" tabindex="-1" autocomplete="off" />
         <button type="submit" class="contact-submit" id="contactSubmit">送信する</button>
         <p class="contact-status" id="contactStatus" role="status"></p>
       </form>
@@ -40,10 +37,30 @@
 
   <p style="text-align:center;padding-bottom:48px;"><a href="index.html">← ショップへ戻る</a></p>
   <script>
-    if (new URLSearchParams(location.search).get('contact') === 'sent') {
-      var s = document.getElementById('contactStatus');
-      if (s) { s.textContent = '送信しました。ありがとうございます。'; s.style.color = '#1e7d46'; }
-    }
+    document.getElementById('contactForm').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var status = document.getElementById('contactStatus');
+      var btn = document.getElementById('contactSubmit');
+      btn.disabled = true;
+      status.textContent = '送信中…'; status.style.color = '#5b6472';
+      try {
+        var res = await fetch('/api/contact', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('contactName').value,
+            email: document.getElementById('contactEmail').value,
+            message: document.getElementById('contactMessage').value,
+            honey: document.getElementById('contactHoney').value
+          })
+        });
+        if (!res.ok) throw new Error('failed');
+        ev.target.reset();
+        status.textContent = '送信しました。ありがとうございます。'; status.style.color = '#1e7d46';
+      } catch (e) {
+        status.textContent = '送信に失敗しました。メール（taguchihayato.8810@gmail.com）へ直接ご連絡ください。';
+        status.style.color = '#c0392b';
+      } finally { btn.disabled = false; }
+    });
   </script>
 </body>
 </html>
