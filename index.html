@@ -236,10 +236,13 @@
       box.innerHTML = list.map(function (rv) {
         var stars = '★'.repeat(rv.rating) + '☆'.repeat(5 - rv.rating);
         var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+        var head = rv.developer
+          ? '<div style="color:#8a5a28;font-size:13px;font-weight:700;letter-spacing:1px;">開発者コメント</div>'
+          : '<div style="color:#e8a13a;font-size:18px;letter-spacing:2px;">' + stars + '</div>';
         return '<article style="border:1px solid #e3e6eb;border-radius:12px;padding:20px 22px;background:#fff;">'
-          + '<div style="color:#e8a13a;font-size:18px;letter-spacing:2px;">' + stars + '</div>'
+          + head
           + '<p style="margin:10px 0;line-height:1.8;">' + esc(rv.message) + '</p>'
-          + '<p style="margin:0;color:#5b6472;font-size:13px;">' + esc(rv.name) + ' 様 ／ ' + esc(rv.product) + '</p></article>';
+          + '<p style="margin:0;color:#5b6472;font-size:13px;">' + esc(rv.name) + (rv.developer ? ' ／ ' : ' 様 ／ ') + esc(rv.product) + '</p></article>';
       }).join('');
     }).catch(function () {});
   </script>
