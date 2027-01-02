@@ -1035,45 +1035,13 @@ document.addEventListener('DOMContentLoaded', () => {
   window.storeApp = new LittStoreApp();
 });
 
-// Contact form (2027-01-02)
+// Contact form sent notice (2027-01-02)
 document.addEventListener('DOMContentLoaded', () => {
-  const form = document.getElementById('contactForm');
-  if (!form) return;
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  if (new URLSearchParams(window.location.search).get('contact') === 'sent') {
     const status = document.getElementById('contactStatus');
-    const btn = document.getElementById('contactSubmit');
-    if (document.getElementById('contactHoney').value) return;
-    const name = document.getElementById('contactName').value.trim();
-    const email = document.getElementById('contactEmail').value.trim();
-    const message = document.getElementById('contactMessage').value.trim();
-    if (!name || !email || !message || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      status.textContent = '必須項目をご確認ください。';
-      status.style.color = '#c0392b';
-      return;
+    if (status) {
+      status.textContent = '送信しました。ありがとうございます。';
+      status.style.color = '#1e7d46';
     }
-    btn.disabled = true;
-    status.textContent = '送信中…';
-    status.style.color = '#5b6472';
-    try {
-      const res = await fetch('https://formsubmit.co/ajax/taguchihayato.8810@gmail.com', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ name, email, message, _subject: '【INFILL】お問い合わせ', _template: 'table' })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && (data.success === 'true' || data.success === true)) {
-        form.reset();
-        status.textContent = '送信しました。ありがとうございます。';
-        status.style.color = '#1e7d46';
-      } else {
-        throw new Error(data.message || 'send failed');
-      }
-    } catch (err) {
-      status.textContent = '送信に失敗しました。メール（taguchihayato.8810@gmail.com）へ直接ご連絡ください。';
-      status.style.color = '#c0392b';
-    } finally {
-      btn.disabled = false;
-    }
-  });
+  }
 });
