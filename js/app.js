@@ -157,7 +157,6 @@ class LittStoreApp {
     this.currentFilter = 'all';
     this.currentSort = 'default';
     this.cart = this.loadCart();
-    this.currentUser = this.loadUser();
     this.currentDetailProduct = null;
     this.detailQuantity = 1;
     this.activeAngleIndex = 0;
@@ -172,7 +171,6 @@ class LittStoreApp {
     this.updateStoreStatusUI();
     this.renderProducts();
     this.updateCartUI();
-    this.updateAuthUI();
 
     // If navigated with hash (e.g. #productsCatalog), scroll smoothly after layout renders
     if (window.location.hash) {
@@ -258,24 +256,7 @@ class LittStoreApp {
     this.updateCartUI();
   }
 
-  loadUser() {
-    try {
-      const saved = localStorage.getItem('litt_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  }
 
-  saveUser(user) {
-    this.currentUser = user;
-    if (user) {
-      localStorage.setItem('litt_user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('litt_user');
-    }
-    this.updateAuthUI();
-  }
 
   // 2. Event Listeners Setup
   setupEventListeners() {
@@ -401,57 +382,6 @@ class LittStoreApp {
       });
     }
 
-    // Auth Modal Controls
-    const btnAuthHeader = document.getElementById('btnAuthHeader');
-    const authModal = document.getElementById('authModal');
-    const btnCloseAuth = document.getElementById('btnCloseAuth');
-    if (btnAuthHeader) {
-      btnAuthHeader.addEventListener('click', () => this.handleAuthHeaderClick());
-    }
-    if (btnCloseAuth) {
-      btnCloseAuth.addEventListener('click', () => this.closeAuthModal());
-    }
-    if (authModal) {
-      authModal.addEventListener('click', (e) => {
-        if (e.target === authModal) this.closeAuthModal();
-      });
-    }
-
-    // Auth Tabs
-    const authTabs = document.querySelectorAll('.auth-tab-btn');
-    authTabs.forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        authTabs.forEach(t => t.classList.remove('active'));
-        e.currentTarget.classList.add('active');
-        const mode = e.currentTarget.dataset.mode;
-        document.getElementById('authLoginForm').style.display = mode === 'login' ? 'block' : 'none';
-        document.getElementById('authRegisterForm').style.display = mode === 'register' ? 'block' : 'none';
-      });
-    });
-
-    // Login & Register Handlers
-    const loginForm = document.getElementById('authLoginForm');
-    if (loginForm) {
-      loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = document.getElementById('loginEmail').value;
-        this.saveUser({ name: email.split('@')[0] + '様', email: email, address: '岡山県津山市' });
-        this.closeAuthModal();
-      });
-    }
-
-    const regForm = document.getElementById('authRegisterForm');
-    if (regForm) {
-      regForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('regName').value;
-        const email = document.getElementById('regEmail').value;
-        const address = document.getElementById('regAddress').value;
-        this.saveUser({ name: name, email: email, address: address });
-        this.closeAuthModal();
-      });
-    }
-
     // Waitlist Modal Controls
     const waitlistModal = document.getElementById('waitlistModal');
     const closeWaitlistBtn = document.getElementById('btnCloseWaitlist');
@@ -469,7 +399,6 @@ class LittStoreApp {
       if (e.key === 'Escape') {
         this.closeDetailModal();
         this.closeCart();
-        this.closeAuthModal();
         this.closeWaitlistModal();
       }
     });
@@ -1064,7 +993,6 @@ class LittStoreApp {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items,
-          customerEmail: this.currentUser ? this.currentUser.email : undefined,
           promotionCode: (document.getElementById('cartCouponCode')?.value || '').trim() || undefined
         })
       });
@@ -1100,91 +1028,6 @@ class LittStoreApp {
     }
   }
 
-  // 7. Auth and Profile
-  handleAuthHeaderClick() {
-    if (this.currentUser) {
-      // Show user profile and order history
-      this.openMyPageModal();
-    } else {
-      this.openAuthModal();
-    }
-  }
-
-  openAuthModal() {
-    const modal = document.getElementById('authModal');
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-
-  closeAuthModal() {
-    const modal = document.getElementById('authModal');
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  openMyPageModal() {
-    const modal = document.getElementById('myPageModal');
-    if (!modal) return;
-
-    document.getElementById('myPageUserName').textContent = this.currentUser.name;
-    document.getElementById('myPageUserEmail').textContent = this.currentUser.email;
-
-    const history = JSON.parse(localStorage.getItem('litt_order_history') || '[]');
-    const historyList = document.getElementById('myPageHistoryList');
-    if (history.length === 0) {
-      historyList.innerHTML = '<div style="color:var(--text-muted); font-size:0.88rem;">まだご注文履歴がありません。</div>';
-    } else {
-      historyList.innerHTML = history.map(order => `
-        <div style="padding:12px; background:var(--bg-secondary); border:1px solid var(--border-light); border-radius:8px; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
-            <span>${order.orderId}</span>
-            <span style="color:var(--accent-blue);">${order.paymentMethod}</span>
-          </div>
-          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">注文日: ${order.date}</div>
-          <div style="font-size:0.82rem; color:var(--text-secondary);">
-            発送ステータス: <strong style="color:#10b981;">ご注文確認済（7営業日以内に発送準備中）</strong>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    modal.classList.add('open');
-    document.body.style.overflow = 'hidden';
-
-    // Logout button handler
-    document.getElementById('btnLogoutUser').onclick = () => {
-      this.saveUser(null);
-      this.closeMyPageModal();
-    };
-
-    document.getElementById('btnCloseMyPage').onclick = () => this.closeMyPageModal();
-    modal.onclick = (e) => {
-      if (e.target === modal) this.closeMyPageModal();
-    };
-  }
-
-  closeMyPageModal() {
-    const modal = document.getElementById('myPageModal');
-    if (modal) modal.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  updateAuthUI() {
-    const btnAuth = document.getElementById('btnAuthHeader');
-    if (!btnAuth) return;
-
-    if (this.currentUser) {
-      btnAuth.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        <span>${this.currentUser.name}</span>
-      `;
-    } else {
-      btnAuth.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        <span>ログイン</span>
-      `;
-    }
-  }
 }
 
 // Global bootstrap
