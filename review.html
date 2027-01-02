@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>レビューを書く | INFILL（インフィル）</title>
+  <meta name="description" content="INFILLの商品レビューはこちらから。レビューで次回使える500円オフクーポンをプレゼントします。" />
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
+  <link rel="stylesheet" href="css/style.css?v=20261230a" />
+  <style>
+    .star-row{display:flex;gap:6px;font-size:34px;line-height:1}
+    .star-row label{cursor:pointer;color:#ccc}
+    .star-row input{display:none}
+    .star-row label.on{color:#e8a13a}
+  </style>
+</head>
+<body>
+  <header style="padding:20px 0;text-align:center;">
+    <a href="index.html" style="font-weight:800;letter-spacing:.2em;color:#14181f;text-decoration:none;">INFILL</a>
+  </header>
+  <section class="contact-section" id="review">
+    <div class="container">
+      <h2 class="contact-title">レビューを書く</h2>
+      <p class="contact-lead">使ってみた感想を聞かせてください。レビューをいただいた方へ、次回使える500円オフクーポンをメールでお送りします☆</p>
+      <form id="reviewForm" class="contact-form">
+        <label>商品 <span class="req">必須</span>
+          <select id="reviewProduct" required>
+            <option value="">選択してください</option>
+            <option>デザイン巻き用ロッド立て</option>
+            <option>オールパーパス用ロッド立て</option>
+            <option>オールパーパス用ショートロッド立て</option>
+            <option>その他</option>
+          </select>
+        </label>
+        <label>評価 <span class="req">必須</span>
+          <span class="star-row" id="starRow">
+            <label data-v="1">★<input type="radio" name="rating" value="1"></label>
+            <label data-v="2">★<input type="radio" name="rating" value="2"></label>
+            <label data-v="3">★<input type="radio" name="rating" value="3"></label>
+            <label data-v="4">★<input type="radio" name="rating" value="4"></label>
+            <label data-v="5">★<input type="radio" name="rating" value="5"></label>
+          </span>
+        </label>
+        <label>お名前（ニックネーム可） <span class="req">必須</span>
+          <input type="text" id="reviewName" required autocomplete="name" />
+        </label>
+        <label>メールアドレス（クーポン送付先） <span class="req">必須</span>
+          <input type="email" id="reviewEmail" required autocomplete="email" />
+        </label>
+        <label>感想 <span class="req">必須</span>
+          <textarea id="reviewMessage" rows="5" required placeholder="使い心地や、気に入ったところ・気になったところを教えてください"></textarea>
+        </label>
+        <label style="flex-direction:row;align-items:center;gap:8px;">
+          <input type="checkbox" id="reviewPublish" checked style="width:auto;" />
+          レビューをサイトに掲載してもよい
+        </label>
+        <input type="text" id="reviewHoney" style="display:none" tabindex="-1" autocomplete="off" />
+        <button type="submit" class="contact-submit" id="reviewSubmit">レビューを送信する</button>
+        <p class="contact-status" id="reviewStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+  <p style="text-align:center;padding-bottom:48px;"><a href="index.html">← ショップへ戻る</a></p>
+  <script>
+    var starRow = document.getElementById('starRow');
+    starRow.addEventListener('change', function () {
+      var v = Number(document.querySelector('input[name=rating]:checked').value);
+      starRow.querySelectorAll('label').forEach(function (l) {
+        l.classList.toggle('on', Number(l.dataset.v) <= v);
+      });
+    });
+    document.getElementById('reviewForm').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var status = document.getElementById('reviewStatus');
+      var btn = document.getElementById('reviewSubmit');
+      var ratingEl = document.querySelector('input[name=rating]:checked');
+      if (!ratingEl) { status.textContent = '評価（★）を選んでください。'; status.style.color = '#c0392b'; return; }
+      btn.disabled = true;
+      status.textContent = '送信中…'; status.style.color = '#5b6472';
+      try {
+        var res = await fetch('/api/review', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product: document.getElementById('reviewProduct').value,
+            rating: Number(ratingEl.value),
+            name: document.getElementById('reviewName').value,
+            email: document.getElementById('reviewEmail').value,
+            message: document.getElementById('reviewMessage').value,
+            publish: document.getElementById('reviewPublish').checked,
+            honey: document.getElementById('reviewHoney').value
+          })
+        });
+        if (!res.ok) throw new Error('failed');
+        ev.target.reset();
+        starRow.querySelectorAll('label').forEach(function (l) { l.classList.remove('on'); });
+        status.textContent = 'レビューありがとうございます！クーポンはメールでお送りします。'; status.style.color = '#1e7d46';
+      } catch (e) {
+        status.textContent = '送信に失敗しました。メール（taguchihayato.8810@gmail.com）へ直接ご連絡ください。';
+        status.style.color = '#c0392b';
+      } finally { btn.disabled = false; }
+    });
+  </script>
+</body>
+</html>
