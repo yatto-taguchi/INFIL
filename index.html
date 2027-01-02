@@ -531,6 +531,29 @@
     </div>
   </div>
 
+
+  <!-- Contact Form -->
+  <section class="contact-section" id="contact">
+    <div class="container">
+      <h2 class="contact-title">お問い合わせ</h2>
+      <p class="contact-lead">商品やご注文についてのご質問はこちらからどうぞ。通常2営業日以内に返信いたします。</p>
+      <form id="contactForm" class="contact-form" novalidate>
+        <label>お名前 <span class="req">必須</span>
+          <input type="text" id="contactName" required autocomplete="name" />
+        </label>
+        <label>メールアドレス <span class="req">必須</span>
+          <input type="email" id="contactEmail" required autocomplete="email" />
+        </label>
+        <label>お問い合わせ内容 <span class="req">必須</span>
+          <textarea id="contactMessage" rows="5" required></textarea>
+        </label>
+        <input type="text" id="contactHoney" style="display:none" tabindex="-1" autocomplete="off" />
+        <button type="submit" class="contact-submit" id="contactSubmit">送信する</button>
+        <p class="contact-status" id="contactStatus" role="status"></p>
+      </form>
+    </div>
+  </section>
+
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
