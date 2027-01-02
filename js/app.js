@@ -479,6 +479,10 @@ class LittStoreApp {
     if (urlParams.get('openCart') === 'true') {
       setTimeout(() => this.openCart(), 300);
     }
+    const productParam = urlParams.get('product');
+    if (productParam) {
+      setTimeout(() => this.openDetailModal(productParam), 300);
+    }
   }
 
   // 3. Rendering Products
