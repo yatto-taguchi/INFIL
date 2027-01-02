@@ -215,6 +215,35 @@
     </div>
   </main>
 
+  <!-- Customer Reviews -->
+  <section class="reviews-section" id="customerReviews" style="padding:64px 0;">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">Reviews</span>
+        <h2 class="section-title">お客様の声</h2>
+        <p class="section-lead">レビューを書いていただくと、次回使える500円オフクーポンをプレゼントします☆<br /><a href="review.html" style="text-decoration:underline;">レビューを書く</a></p>
+      </div>
+      <div id="reviewsList" style="display:grid;gap:16px;max-width:760px;margin:32px auto 0;"></div>
+    </div>
+  </section>
+  <script>
+    fetch('js/reviews.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (list) {
+      var box = document.getElementById('reviewsList');
+      if (!list.length) {
+        box.innerHTML = '<p style="text-align:center;color:#5b6472;">レビュー募集中です。使ってみた感想をぜひ聞かせてください。</p>';
+        return;
+      }
+      box.innerHTML = list.map(function (rv) {
+        var stars = '★'.repeat(rv.rating) + '☆'.repeat(5 - rv.rating);
+        var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+        return '<article style="border:1px solid #e3e6eb;border-radius:12px;padding:20px 22px;background:#fff;">'
+          + '<div style="color:#e8a13a;font-size:18px;letter-spacing:2px;">' + stars + '</div>'
+          + '<p style="margin:10px 0;line-height:1.8;">' + esc(rv.message) + '</p>'
+          + '<p style="margin:0;color:#5b6472;font-size:13px;">' + esc(rv.name) + ' 様 ／ ' + esc(rv.product) + '</p></article>';
+      }).join('');
+    }).catch(function () {});
+  </script>
+
   <!-- Craft & PLA Material Highlights -->
   <section class="craft-strip" id="craftHighlights" aria-label="3Dプリントと素材のこだわり">
     <div class="container">
